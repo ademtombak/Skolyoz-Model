@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>3D Skolyoz Biyomekanik Modeli — BodyParts3D · Schroth &amp; Side-Shift</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <path d="M14 3C18 6.5 18.5 10.5 14 14C9.5 17.5 10 21.5 14 25" stroke="url(#spineGrad)" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="14" cy="5.5" r="1.8" fill="#38bdf8"/>
+            <circle cx="16.2" cy="10" r="1.8" fill="#38bdf8"/>
+            <circle cx="14" cy="14" r="2" fill="#ec4899"/>
+            <circle cx="11.8" cy="18" r="1.8" fill="#38bdf8"/>
+            <circle cx="14" cy="22.5" r="1.8" fill="#38bdf8"/>
+            <defs>
+              <linearGradient id="spineGrad" x1="10" y1="3" x2="18" y2="25" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38bdf8"/>
+                <stop offset="0.5" stop-color="#ec4899"/>
+                <stop offset="1" stop-color="#38bdf8"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Skolyoz 3D Biyomekanik Modeli</h1>
+          <span class="subtitle">BodyParts3D Gerçek İskelet · Schroth (ISST) &amp; Side-Shift (RNOH)</span>
+        </div>
+      </div>
+
+      <!-- View Mode Switch: Anatomik / Röntgen -->
+      <div class="mode-switch" role="group" aria-label="Görünüm Modu">
+        <button type="button" class="mode-btn active" data-view-mode="anatomical" id="btnModeAnatomical">
+          <span class="dot dot-anat"></span>
+          Anatomik
+        </button>
+        <button type="button" class="mode-btn" data-view-mode="xray" id="btnModeXray">
+          <span class="dot dot-xray"></span>
+          Röntgen
+        </button>
+      </div>
+    </header>
+
+    <!-- Curve Pattern Selector Bar -->
+    <nav class="curve-nav" aria-label="Eğrilik Tipi">
+      <div class="curve-tabs" role="tablist">
+        <button type="button" class="curve-tab active" data-curve="thoracic" role="tab" aria-selected="true">
+          <span class="tab-title">Torakal</span>
+          <span class="tab-sub">T7–T9 Apex</span>
+        </button>
+        <button type="button" class="curve-tab" data-curve="thoracolumbar" role="tab" aria-selected="false">
+          <span class="tab-title">Torakolomber</span>
+          <span class="tab-sub">T12–L1 Apex</span>
+        </button>
+        <button type="button" class="curve-tab" data-curve="lumbar" role="tab" aria-selected="false">
+          <span class="tab-title">Lomber</span>
+          <span class="tab-sub">L2–L3 Apex</span>
+        </button>
+        <button type="button" class="curve-tab" data-curve="double" role="tab" aria-selected="false">
+          <span class="tab-title">Çift Eğrilik (S)</span>
+          <span class="tab-sub">Torakal + Lomber</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left / Top Interactive 3D Skeleton Viewport -->
+      <section class="viewport-panel" id="viewportPanel">
+        <div class="canvas-wrap" id="mainCanvasWrap">
+          <canvas id="spineCanvas"></canvas>
+          <canvas id="overlayCanvas"></canvas>
+
+          <!-- Loading Overlay -->
+          <div class="loader-overlay" id="loaderOverlay">
+            <div class="spinner"></div>
+            <p class="loader-title">Gerçek 3D İskelet Yükleniyor…</p>
+            <p class="loader-sub" id="loaderProgress">BodyParts3D (242 anatomik kemik &amp; disk)</p>
+          </div>
+
+          <!-- Top-Left Clinical Telemetry HUD -->
+          <div class="hud-top-left">
+            <div class="hud-badge hud-schroth" id="hudClassification">T ri HS le</div>
+            <div class="hud-badge hud-risk" id="hudRiskBadge">Orta Eğrilik</div>
+          </div>
+
+          <!-- Top-Right Camera Angle Presets -->
+          <div class="camera-bar" role="group" aria-label="Kamera Açısı">
+            <button type="button" class="cam-btn active" data-cam="pa" title="Posterior-Anterior (Sırt)">PA</button>
+            <button type="button" class="cam-btn" data-cam="ap" title="Anterior-Posterior (Ön)">AP</button>
+            <button type="button" class="cam-btn" data-cam="lat" title="Sagittal (Yan)">Yan</button>
+            <button type="button" class="cam-btn" data-cam="full" id="btnToggleFullBody" title="Tüm İskelet / Gövde Odak">Tüm</button>
+            <button type="button" class="cam-btn cam-reset" id="btnResetView" title="Açıyı Sıfırla">↺</button>
+          </div>
+
+          <!-- Bottom-Left Live Numeric Readout on Canvas -->
+          <div class="hud-bottom-left">
+            <div class="hud-metric">
+              <span class="hud-lbl" id="lblHudCobb1">Cobb</span>
+              <span class="hud-val" id="valHudCobb1">36° Sağ</span>
+            </div>
+            <div class="hud-metric hidden" id="metricHudCobb2">
+              <span class="hud-lbl">Lomber Cobb</span>
+              <span class="hud-val" id="valHudCobb2">32° Sol</span>
+            </div>
+            <div class="hud-metric">
+              <span class="hud-lbl">Apex Rotasyon</span>
+              <span class="hud-val" id="valHudAvr">20° · NM II</span>
+            </div>
+            <div class="hud-metric">
+              <span class="hud-lbl">Koronal Denge</span>
+              <span class="hud-val" id="valHudBalance">1.9 cm</span>
+            </div>
+          </div>
+
+          <!-- Bottom-Right Touch/Drag Hint & Röntgen Marker -->
+          <div class="hud-bottom-right">
+            <span class="xray-marker" id="xrayMarker">PA ERECT · R→</span>
+            <span class="drag-hint" id="dragHint">3D Döndür: Sürükle · Yakınlaştır</span>
+          </div>
+        </div>
+
+        <!-- Quick Overlay Toggles Strip -->
+        <div class="overlay-strip">
+          <label class="chip-toggle">
+            <input type="checkbox" id="chkCobbLines" checked />
+            <span>Cobb &amp; CSVL Çizgileri</span>
+          </label>
+          <label class="chip-toggle">
+            <input type="checkbox" id="chkBodyBlocks" />
+            <span>Schroth Blokları (S·T·L·H)</span>
+          </label>
+          <label class="chip-toggle">
+            <input type="checkbox" id="chkSchrothLabels" checked />
+            <span>Anatomik Etiketler &amp; Oklar</span>
+          </label>
+          <label class="chip-toggle">
+            <input type="checkbox" id="chkShowLimbs" />
+            <span>Kol &amp; Bacak İskeleti</span>
+          </label>
+        </div>
+
+        <!-- Attribution Footer -->
+        <div class="attribution-bar">
+          3D İskelet: <a href="https://github.com/organui/skeleton-3d" target="_blank" rel="noopener">organui/skeleton-3d</a> · BodyParts3D (© DBCLS) · <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 JP</a>
+        </div>
+      </section>
+
+      <!-- Right / Bottom Controls & Analysis Panel -->
+      <aside class="controls-panel">
+        <!-- Mobile Sub-tabs inside controls panel -->
+        <div class="mobile-subtabs" role="tablist">
+          <button type="button" class="subtab-btn active" data-subtab="sliders">Kontroller</button>
+          <button type="button" class="subtab-btn" data-subtab="axial">Aksiyal Kesit</button>
+          <button type="button" class="subtab-btn" data-subtab="clinical">Schroth &amp; Side-Shift</button>
+        </div>
+
+        <!-- TAB 1: Sliders -->
+        <div class="subtab-content active" data-subtab-panel="sliders">
+          <!-- Primary Curve Cobb Angle Slider -->
+          <div class="control-card">
+            <div class="control-head">
+              <div>
+                <h2 id="cobb1Title">Cobb Açısı (Torakal)</h2>
+                <p class="control-desc" id="cobb1Desc">UEV üst plak ile LEV alt plak arasındaki frontal eğrilik</p>
+              </div>
+              <div class="value-pill" id="pillCobb1">+36° Sağ</div>
+            </div>
+            <div class="slider-row">
+              <span class="dir-tag dir-left">Sol</span>
+              <input type="range" id="sliderCobb1" class="bipolar-slider" min="-70" max="70" step="1" value="36" aria-label="Birincil Cobb Açısı" />
+              <span class="dir-tag dir-right">Sağ</span>
+            </div>
+            <div class="scale-ticks">
+              <span>-70°</span><span>-35°</span><span>0° Nötr</span><span>+35°</span><span>+70°</span>
+            </div>
+          </div>
+
+          <!-- Secondary Curve Cobb Angle Slider (Visible in Double Major) -->
+          <div class="control-card hidden" id="cardCobb2">
+            <div class="control-head">
+              <div>
+                <h2>Lomber Eğrilik Cobb Açısı</h2>
+                <p class="control-desc">Çift eğrilikte (S) ikincil/kompansatuar veya eş majör lomber eğri</p>
+              </div>
+              <div class="value-pill pill-lumbar" id="pillCobb2">-32° Sol</div>
+            </div>
+            <div class="slider-row">
+              <span class="dir-tag dir-left">Sol</span>
+              <input type="range" id="sliderCobb2" class="bipolar-slider slider-lumbar" min="-70" max="70" step="1" value="-32" aria-label="Lomber Cobb Açısı" />
+              <span class="dir-tag dir-right">Sağ</span>
+            </div>
+            <div class="scale-ticks">
+              <span>-70°</span><span>-35°</span><span>0° Nötr</span><span>+35°</span><span>+70°</span>
+            </div>
+          </div>
+
+          <!-- Apex Vertebra Rotation Slider -->
+          <div class="control-card">
+            <div class="control-head">
+              <div>
+                <h2 id="avr1Title">Apex Vertebra Rotasyonu (AVR)</h2>
+                <p class="control-desc">Transvers düzlemde gövdenin konveksiteye dönüşü (Kostal/Lomber kambur)</p>
+              </div>
+              <div class="value-pill pill-rot" id="pillAvr1">+20° Sağ</div>
+            </div>
+            <div class="slider-row">
+              <span class="dir-tag dir-left">Sol Rot.</span>
+              <input type="range" id="sliderAvr1" class="bipolar-slider slider-rot" min="-45" max="45" step="1" value="20" aria-label="Apex Vertebra Rotasyonu" />
+              <span class="dir-tag dir-right">Sağ Rot.</span>
+            </div>
+            <div class="scale-ticks">
+              <span>-45°</span><span>-22°</span><span>0°</span><span>+22°</span><span>+45°</span>
+            </div>
+            <div class="coupling-row">
+              <label class="switch-inline">
+                <input type="checkbox" id="chkCoupling" checked />
+                <span>Otomatik Biyomekanik Eşleşme (Cobb ↔ Rotasyon Coupling)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Secondary Apex Rotation Slider (Visible in Double Major) -->
+          <div class="control-card hidden" id="cardAvr2">
+            <div class="control-head">
+              <div>
+                <h2>Lomber Apex Rotasyonu</h2>
+                <p class="control-desc">L2–L3 lomber apikal vertebranın aksiyal rotasyonu</p>
+              </div>
+              <div class="value-pill pill-rot" id="pillAvr2">-16° Sol</div>
+            </div>
+            <div class="slider-row">
+              <span class="dir-tag dir-left">Sol Rot.</span>
+              <input type="range" id="sliderAvr2" class="bipolar-slider slider-rot" min="-45" max="45" step="1" value="-16" aria-label="Lomber Apex Rotasyonu" />
+              <span class="dir-tag dir-right">Sağ Rot.</span>
+            </div>
+          </div>
+
+          <!-- Side-Shift Overcorrection Slider -->
+          <div class="control-card card-sideshift">
+            <div class="control-head">
+              <div>
+                <h2>Side-Shift Gövde Kaydırma (Aşırı Düzeltme)</h2>
+                <p class="control-desc">Pelvis üzerinde gövdenin konkavite yönüne aktif kayması (Betts Tip 1–3)</p>
+              </div>
+              <div class="value-pill pill-shift" id="pillShift">0% Habitüel</div>
+            </div>
+            <div class="slider-row">
+              <span class="dir-tag dir-left">Sola Shift</span>
+              <input type="range" id="sliderShift" class="bipolar-slider slider-shift" min="-100" max="100" step="1" value="0" aria-label="Side-Shift Gövde Kayması" />
+              <span class="dir-tag dir-right">Sağa Shift</span>
+            </div>
+            <div class="scale-ticks">
+              <span>-100% Sol</span><span>-50%</span><span>0% Habitüel</span><span>+50%</span><span>+100% Sağ</span>
+            </div>
+          </div>
+
+          <!-- Quick Presets -->
+          <div class="preset-bar">
+            <span class="preset-label">Hızlı Klinik Senaryolar:</span>
+            <button type="button" class="preset-btn" data-preset="neutral">Nötr (0°)</button>
+            <button type="button" class="preset-btn" data-preset="mild">Hafif (18°)</button>
+            <button type="button" class="preset-btn" data-preset="moderate">Orta (36°)</button>
+            <button type="button" class="preset-btn" data-preset="severe">İleri (55°)</button>
+            <button type="button" class="preset-btn preset-overcorrect" data-preset="sideshift">Side-Shift Düzeltme</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: Axial Cross-Section + Metrics -->
+        <div class="subtab-content active-desktop" data-subtab-panel="axial">
+          <div class="axial-card">
+            <div class="axial-header">
+              <div>
+                <h2 id="axialTitle">Apikal Transvers Kesit (T8)</h2>
+                <p class="control-desc" id="axialSubtitle">Üstten bakış: Vertebra rotasyonu, pedikül kayması &amp; kostal kambur</p>
+              </div>
+              <span class="nash-badge" id="axialNashBadge">Nash-Moe II</span>
+            </div>
+            <div class="axial-canvas-wrap">
+              <canvas id="axialCanvas"></canvas>
+            </div>
+            <div class="axial-metrics-grid">
+              <div class="mini-stat">
+                <span class="ms-lbl">Apex Seviye</span>
+                <span class="ms-val" id="statApexLevel">T8</span>
+              </div>
+              <div class="mini-stat">
+                <span class="ms-lbl">UEV / LEV</span>
+                <span class="ms-val" id="statEndVertebrae">T5 – T11</span>
+              </div>
+              <div class="mini-stat">
+                <span class="ms-lbl">Tahmini ATR</span>
+                <span class="ms-val" id="statAtr">11.6°</span>
+              </div>
+              <div class="mini-stat">
+                <span class="ms-lbl">Baskın Taraf</span>
+                <span class="ms-val" id="statDominantSide">T-Tarafı (Sağ)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: Schroth & Side-Shift Clinical Guidance -->
+        <div class="subtab-content active-desktop" data-subtab-panel="clinical">
+          <div class="clinical-card">
+            <h2>Schroth &amp; Side-Shift Biyomekanik Analiz</h2>
+            <div class="clinical-grid" id="clinicalAnalysisBody">
+              <!-- Populated dynamically by app.js -->
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="js/biomechanics.js"></script>
+  <script src="js/rendererAxial.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
