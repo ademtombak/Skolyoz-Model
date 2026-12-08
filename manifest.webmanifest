@@ -1,0 +1,29 @@
+{
+  "name": "Skolyoz 3D Biyomekanik Modeli",
+  "short_name": "Skolyoz 3D",
+  "description": "Schroth ve Side-Shift temelli etkileşimli 3D skolyoz ve röntgen simülatörü",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f3fa",
+  "theme_color": "#f5f4fb",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

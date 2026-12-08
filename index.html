@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1220" />
+  <meta name="theme-color" content="#f5f4fb" />
   <title>3D Skolyoz Biyomekanik Modeli — BodyParts3D · Schroth &amp; Side-Shift</title>
   <link rel="stylesheet" href="styles.css" />
   <script type="importmap">
@@ -22,16 +22,16 @@
         <div class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 28 28" fill="none">
             <path d="M14 3C18 6.5 18.5 10.5 14 14C9.5 17.5 10 21.5 14 25" stroke="url(#spineGrad)" stroke-width="2.6" stroke-linecap="round"/>
-            <circle cx="14" cy="5.5" r="1.8" fill="#38bdf8"/>
-            <circle cx="16.2" cy="10" r="1.8" fill="#38bdf8"/>
-            <circle cx="14" cy="14" r="2" fill="#ec4899"/>
-            <circle cx="11.8" cy="18" r="1.8" fill="#38bdf8"/>
-            <circle cx="14" cy="22.5" r="1.8" fill="#38bdf8"/>
+            <circle cx="14" cy="5.5" r="1.8" fill="#7466f9"/>
+            <circle cx="16.2" cy="10" r="1.8" fill="#5cc3ff"/>
+            <circle cx="14" cy="14" r="2" fill="#ff7fa6"/>
+            <circle cx="11.8" cy="18" r="1.8" fill="#5cc3ff"/>
+            <circle cx="14" cy="22.5" r="1.8" fill="#7466f9"/>
             <defs>
               <linearGradient id="spineGrad" x1="10" y1="3" x2="18" y2="25" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#38bdf8"/>
-                <stop offset="0.5" stop-color="#ec4899"/>
-                <stop offset="1" stop-color="#38bdf8"/>
+                <stop stop-color="#7466f9"/>
+                <stop offset="0.5" stop-color="#ff7fa6"/>
+                <stop offset="1" stop-color="#5cc3ff"/>
               </linearGradient>
             </defs>
           </svg>
@@ -55,8 +55,8 @@
       </div>
     </header>
 
-    <!-- Curve Pattern Selector Bar -->
-    <nav class="curve-nav" aria-label="Eğrilik Tipi">
+    <!-- Curve Pattern Selector Bar (Desktop: Üstte, Mobil: Cobb barının altında) -->
+    <nav class="curve-nav" id="curveNav" aria-label="Eğrilik Tipi">
       <div class="curve-tabs" role="tablist">
         <button type="button" class="curve-tab active" data-curve="thoracic" role="tab" aria-selected="true">
           <span class="tab-title">Torakal</span>
@@ -71,7 +71,7 @@
           <span class="tab-sub">L2–L3 Apex</span>
         </button>
         <button type="button" class="curve-tab" data-curve="double" role="tab" aria-selected="false">
-          <span class="tab-title">Çift Eğrilik (S)</span>
+          <span class="tab-title">Çift (S)</span>
           <span class="tab-sub">Torakal + Lomber</span>
         </button>
       </div>
@@ -79,7 +79,7 @@
 
     <!-- Main Workspace -->
     <main class="workspace">
-      <!-- Left / Top Interactive 3D Skeleton Viewport -->
+      <!-- Left / Fullscreen Interactive 3D Skeleton Viewport -->
       <section class="viewport-panel" id="viewportPanel">
         <div class="canvas-wrap" id="mainCanvasWrap">
           <canvas id="spineCanvas"></canvas>
@@ -121,10 +121,6 @@
               <span class="hud-lbl">Apex Rotasyon</span>
               <span class="hud-val" id="valHudAvr">20° · NM II</span>
             </div>
-            <div class="hud-metric">
-              <span class="hud-lbl">Koronal Denge</span>
-              <span class="hud-val" id="valHudBalance">1.9 cm</span>
-            </div>
           </div>
 
           <!-- Bottom-Right Touch/Drag Hint & Röntgen Marker -->
@@ -134,8 +130,8 @@
           </div>
         </div>
 
-        <!-- Quick Overlay Toggles Strip -->
-        <div class="overlay-strip">
+        <!-- Quick Overlay Toggles Strip (Desktop: Viewport altında, Mobil: Analiz & Katmanlar sekmesinde) -->
+        <div class="overlay-strip" id="overlayStrip">
           <label class="chip-toggle">
             <input type="checkbox" id="chkCobbLines" checked />
             <span>Cobb &amp; CSVL Çizgileri</span>
@@ -155,34 +151,40 @@
         </div>
 
         <!-- Attribution Footer -->
-        <div class="attribution-bar">
+        <div class="attribution-bar" id="attributionBar">
           3D İskelet: <a href="https://github.com/organui/skeleton-3d" target="_blank" rel="noopener">organui/skeleton-3d</a> · BodyParts3D (© DBCLS) · <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 JP</a>
         </div>
       </section>
 
-      <!-- Right / Bottom Controls & Analysis Panel -->
-      <aside class="controls-panel">
-        <!-- Mobile Sub-tabs inside controls panel -->
-        <div class="mobile-subtabs" role="tablist">
-          <button type="button" class="subtab-btn active" data-subtab="sliders">Kontroller</button>
-          <button type="button" class="subtab-btn" data-subtab="axial">Aksiyal Kesit</button>
-          <button type="button" class="subtab-btn" data-subtab="clinical">Schroth &amp; Side-Shift</button>
+      <!-- Right / Mobile Floating Bottom Glass Dock -->
+      <aside class="controls-panel" id="controlsPanel">
+        <!-- Mobile Sub-tabs + Dock Collapse Header -->
+        <div class="mobile-dock-bar">
+          <div class="mobile-subtabs" role="tablist">
+            <button type="button" class="subtab-btn active" data-subtab="sliders">Kontroller</button>
+            <button type="button" class="subtab-btn" data-subtab="axial">Aksiyal Kesit</button>
+            <button type="button" class="subtab-btn" data-subtab="clinical">Analiz &amp; Katman</button>
+          </div>
+          <button type="button" class="dock-toggle-btn" id="btnToggleDock" title="Paneli Küçült / Büyüt" aria-label="Paneli Küçült veya Büyüt">⌄</button>
         </div>
 
         <!-- TAB 1: Sliders -->
         <div class="subtab-content active" data-subtab-panel="sliders">
           <!-- Primary Curve Cobb Angle Slider -->
-          <div class="control-card">
+          <div class="control-card card-cobb1">
             <div class="control-head">
-              <div>
-                <h2 id="cobb1Title">Cobb Açısı (Torakal)</h2>
-                <p class="control-desc" id="cobb1Desc">UEV üst plak ile LEV alt plak arasındaki frontal eğrilik</p>
+              <div class="card-title-group">
+                <span class="card-icon icon-cobb" aria-hidden="true">∠</span>
+                <div>
+                  <h2 id="cobb1Title">Cobb Açısı (Torakal)</h2>
+                  <p class="control-desc" id="cobb1Desc">UEV üst plak ile LEV alt plak arasındaki frontal eğrilik</p>
+                </div>
               </div>
               <div class="value-pill" id="pillCobb1">+36° Sağ</div>
             </div>
             <div class="slider-row">
               <span class="dir-tag dir-left">Sol</span>
-              <input type="range" id="sliderCobb1" class="bipolar-slider" min="-70" max="70" step="1" value="36" aria-label="Birincil Cobb Açısı" />
+              <input type="range" id="sliderCobb1" class="bipolar-slider slider-cobb" min="-70" max="70" step="1" value="36" aria-label="Birincil Cobb Açısı" />
               <span class="dir-tag dir-right">Sağ</span>
             </div>
             <div class="scale-ticks">
@@ -191,11 +193,14 @@
           </div>
 
           <!-- Secondary Curve Cobb Angle Slider (Visible in Double Major) -->
-          <div class="control-card hidden" id="cardCobb2">
+          <div class="control-card card-cobb2 hidden" id="cardCobb2">
             <div class="control-head">
-              <div>
-                <h2>Lomber Eğrilik Cobb Açısı</h2>
-                <p class="control-desc">Çift eğrilikte (S) ikincil/kompansatuar veya eş majör lomber eğri</p>
+              <div class="card-title-group">
+                <span class="card-icon icon-lumbar" aria-hidden="true">S</span>
+                <div>
+                  <h2>Lomber Eğrilik Cobb Açısı</h2>
+                  <p class="control-desc">Çift eğrilikte (S) ikincil/kompansatuar veya eş majör lomber eğri</p>
+                </div>
               </div>
               <div class="value-pill pill-lumbar" id="pillCobb2">-32° Sol</div>
             </div>
@@ -209,12 +214,18 @@
             </div>
           </div>
 
+          <!-- Mobile Curve Selector Slot (Cobb Barının Altında) -->
+          <div id="mobileCurveSlot" class="mobile-curve-slot"></div>
+
           <!-- Apex Vertebra Rotation Slider -->
-          <div class="control-card">
+          <div class="control-card card-avr1">
             <div class="control-head">
-              <div>
-                <h2 id="avr1Title">Apex Vertebra Rotasyonu (AVR)</h2>
-                <p class="control-desc">Transvers düzlemde gövdenin konveksiteye dönüşü (Kostal/Lomber kambur)</p>
+              <div class="card-title-group">
+                <span class="card-icon icon-rot" aria-hidden="true">↻</span>
+                <div>
+                  <h2 id="avr1Title">Apex Vertebra Rotasyonu (AVR)</h2>
+                  <p class="control-desc">Transvers düzlemde gövdenin konveksiteye dönüşü (Kostal/Lomber kambur)</p>
+                </div>
               </div>
               <div class="value-pill pill-rot" id="pillAvr1">+20° Sağ</div>
             </div>
@@ -235,11 +246,14 @@
           </div>
 
           <!-- Secondary Apex Rotation Slider (Visible in Double Major) -->
-          <div class="control-card hidden" id="cardAvr2">
+          <div class="control-card card-avr2 hidden" id="cardAvr2">
             <div class="control-head">
-              <div>
-                <h2>Lomber Apex Rotasyonu</h2>
-                <p class="control-desc">L2–L3 lomber apikal vertebranın aksiyal rotasyonu</p>
+              <div class="card-title-group">
+                <span class="card-icon icon-rot" aria-hidden="true">↺</span>
+                <div>
+                  <h2>Lomber Apex Rotasyonu</h2>
+                  <p class="control-desc">L2–L3 lomber apikal vertebranın aksiyal rotasyonu</p>
+                </div>
               </div>
               <div class="value-pill pill-rot" id="pillAvr2">-16° Sol</div>
             </div>
@@ -250,12 +264,15 @@
             </div>
           </div>
 
-          <!-- Side-Shift Overcorrection Slider -->
+          <!-- Side-Shift Overcorrection Slider (Desktop only; hidden on mobile) -->
           <div class="control-card card-sideshift">
             <div class="control-head">
-              <div>
-                <h2>Side-Shift Gövde Kaydırma (Aşırı Düzeltme)</h2>
-                <p class="control-desc">Pelvis üzerinde gövdenin konkavite yönüne aktif kayması (Betts Tip 1–3)</p>
+              <div class="card-title-group">
+                <span class="card-icon icon-shift" aria-hidden="true">⇄</span>
+                <div>
+                  <h2>Side-Shift Gövde Kaydırma (Aşırı Düzeltme)</h2>
+                  <p class="control-desc">Pelvis üzerinde gövdenin konkavite yönüne aktif kayması (Betts Tip 1–3)</p>
+                </div>
               </div>
               <div class="value-pill pill-shift" id="pillShift">0% Habitüel</div>
             </div>
@@ -269,7 +286,7 @@
             </div>
           </div>
 
-          <!-- Quick Presets -->
+          <!-- Quick Presets (Desktop only; hidden on mobile) -->
           <div class="preset-bar">
             <span class="preset-label">Hızlı Klinik Senaryolar:</span>
             <button type="button" class="preset-btn" data-preset="neutral">Nötr (0°)</button>
@@ -314,8 +331,9 @@
           </div>
         </div>
 
-        <!-- TAB 3: Schroth & Side-Shift Clinical Guidance -->
+        <!-- TAB 3: Schroth & Side-Shift Clinical Guidance (+ Mobile Overlay Strip Slot) -->
         <div class="subtab-content active-desktop" data-subtab-panel="clinical">
+          <div id="mobileOverlaySlot" class="mobile-overlay-slot"></div>
           <div class="clinical-card">
             <h2>Schroth &amp; Side-Shift Biyomekanik Analiz</h2>
             <div class="clinical-grid" id="clinicalAnalysisBody">
